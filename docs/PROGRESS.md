@@ -1704,3 +1704,79 @@ PHASE 9: DONE for v15 - v16 not required at this stage (DECISIONS item 15); real
   the old code). Vitest 249 pass.
 - Expected console messages on that site: `QZ Tray certificate not found` (no certificate set up yet) and
   Socket.IO errors on port 8006 (the test server is not wired to that bench's Socket.IO; realtime only).
+
+## POS Setup Wizard (2026-11-30, with the user)
+
+Asked for: a full setup wizard for the POS in the workspace. Choices made with the user: a Desk page in the
+workspace (not inside the till), all four step groups, and it can create a new POS Profile or edit an existing one.
+
+### What was built
+
+- **Desk page `pos-setup`** ("POS Setup Wizard", roles System Manager and Nexus POS Manager), first shortcut of the
+  POS 0001 workspace and a link in its Configuration card. `pos_next/pos_0001/page/pos_setup/`. Profile picker and
+  "New POS Profile" at the top, a step list on the side (amber or red dot when the health check finds a problem in
+  that step), one Frappe form per step, Back / Skip / Save and continue. Phones: the step list scrolls sideways.
+- **Steps** (each saves on the server, `pos_next.pos_0001.api.setup.save_step`):
+  1. Store and POS Profile: name (new only), company, warehouse, price list, currency, walk-in customer, write-off
+     account, cost center and limit. Picking a company fills its defaults (`company_defaults`). A new profile gets
+     a Cash mode of payment (created with the company's cash account if missing), the current user, and its POS
+     Settings.
+  2. Payments: modes of payment with their account for the company (new modes are created), one default.
+  3. VAT and tax invoice: tax template (or a new "VAT 5% - ABBR" template), **prices include VAT**, receipt title,
+     company TRN. Sets POS Settings `tax_inclusive` (what the till uses) and the template's "included in rate"
+     (what labels and the Item Wizard use) to the same value.
+  4. Cashiers: users of the profile (replaces the list); System Managers can also create cashier users and give
+     the POSNext Cashier role.
+  5. Sales persons: mode Off / Optional / Mandatory, several per sale, sales persons with commission and badge
+     barcode, default sales person per cashier. Off also sets POS Next's `enable_sales_persons` to Disabled
+     (otherwise Off would fall back to Mandatory).
+  6. Receipt and printers: receipt print format, logo, footer, receipt and label printers, No Sale role, label
+     template and role, a new receipt printer (QZ or network), and "Create QZ certificate" (System Manager).
+  7. Barcodes and scales: enable or disable scale rules, add the standard 20 (weight) / 22 (price) rules, internal
+     barcode prefix.
+  8. Offline and till options: POS 0001 Settings (offline negative stock, cache refresh, held carts, cash rounding,
+     currency symbol) and this profile's POS Settings (returns, credit, partial payment, price edit, item discount,
+     max discount).
+  9. Check and finish: server health check (`run_checks`): profile enabled, POS Settings, users with a POS role,
+     payment accounts, VAT, TRN, item prices, stock, walk-in customer, sales persons for the mode, receipt
+     printer, QZ certificate, open shift. "Fix" jumps to the step.
+- Arabic for all new strings (140 rows in `ar.csv`); RTL checked on desktop and phone.
+- Sites that never saved POS 0001 Settings had its mandatory fields empty; the wizard fills the doctype defaults
+  before saving.
+
+### Found on the way
+
+- **Why the Odoo site added VAT on top** (AED 4.00 + 0.20): POS Next takes inclusive or exclusive from **POS
+  Settings `tax_inclusive`** of the profile, not from the template, and its Sales Invoice hook rewrites the tax
+  rows to match. Profile "Shop" has `tax_inclusive = 0`. Step 3 of the wizard sets it.
+- A tax template is often shared by several profiles. Changing "prices include VAT" on a shared template would
+  change those tills' labels and Item Wizard prices too, so the wizard refuses and asks for a separate template.
+  (A first e2e run flipped the demo template "UAE VAT 5% - DTL" and broke two Item Wizard tests; restored to
+  exclusive, which is what the demo and its tests expect.)
+
+### Test results
+
+- Python `pos_next.pos_0001.tests.test_setup_wizard`: **16 tests OK** (access, company defaults, create and edit
+  profile, payments, VAT on a shared and on a new template, cashiers and the System Manager rule, sales persons
+  incl. Off -> Disabled, duplicate badge and a disabled sales person staying disabled, printing, barcodes, offline, checks). Workspace test lists the page.
+  Whole app `run-tests --app pos_next`: **185 tests OK**.
+- Vitest: 249 pass (no frontend unit code changed).
+- Playwright `e2e/setup-wizard.spec.js`: **2 passed**: a new profile through all nine steps with the real
+  buttons, ending "ready to sell" with no red items and `tax_inclusive` stored; Arabic RTL on 1366 px and 390 px
+  with no horizontal overflow and 44 px step targets; no console errors (the workspace's empty Frappe chart
+  warning is ignored).
+- Full Playwright suite: first run 21 of 22; `sales-person.spec.js` found 8 enabled sales persons instead of 5.
+  The wizard's sales person grid had "Enabled" default 1, so saving the list as shown re-enabled ERPNext's three
+  disabled `_Test Sales Person` records. Fixed: no default on that column, and only changed fields of existing
+  sales persons are written. The three records were disabled again on pos.test. After the fix
+  `setup-wizard.spec.js` + `sales-person.spec.js`: **4 passed**.
+
+### Decisions to review
+
+1. **Shared tax template**: the wizard refuses to flip "prices include VAT" on a template that other profiles
+   use, instead of changing it for all of them. Create a separate template per profile if tills differ.
+2. **Users and roles**: a Nexus POS Manager can use the wizard but only a System Manager can create users or give
+   them a role, so a POS manager cannot hand out roles.
+3. **Cashiers step replaces the user list** of the profile (what the form shows is what is saved). ERPNext's rule
+   stays: a user can be the default user of only one POS Profile.
+4. **POS 0001 Settings are site-wide**: the offline block of step 8 changes every till; the form says so.

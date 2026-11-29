@@ -22,6 +22,7 @@ Everything this fork adds lives in `pos_next/pos_0001/` (server) and `POS/src/pl
 | F9 | Receipts through QZ Tray: raster (Arabic and logos on any ESC/POS printer), ESC/POS text, QZ HTML or browser; cut, copies, cash drawer, No Sale, F9 reprint, receipt barcode |
 | F10 / F11 | Bilingual UAE tax invoice (print format **UAE Tax Invoice 80mm**, credit note variant), AED formatting, Arabic item names, RTL checked on every till screen |
 | F13 | **Item Wizard** at `/pos/items/new`: buy in bags, sell by kg, gram, packs or the whole bag, in one step; CSV import; gram entry on Kg cart lines |
+| Setup | **POS Setup Wizard** (desk page `pos-setup`, first shortcut in the POS 0001 workspace): one guided flow to create or change a POS Profile, from store and payments to VAT, cashiers, sales persons, printers, scale rules and offline options, ending with a ready-to-sell check |
 
 Full requirements: [docs/SPEC.md](docs/SPEC.md) and [docs/DECISIONS.md](docs/DECISIONS.md). Status per phase:
 [docs/PROGRESS.md](docs/PROGRESS.md).
@@ -60,6 +61,11 @@ bench --site your-test-site execute pos_next.pos_0001.demo.seed.run
 ```
 
 ## Configure
+
+The quickest way: open the **POS 0001** workspace and click **POS Setup Wizard** (`/app/pos-setup`, System Manager
+or Nexus POS Manager). It walks through the items below for one POS Profile, new or existing, and its last step
+lists what is still missing (red stops sales, amber is advice). Run it again at any time to change a profile.
+The same settings can also be changed by hand:
 
 1. **POS Profile** (desk): company, warehouse, price list, VAT template, payment modes, and the users of the till
    in the POS Profile User table. Only listed users (and POS managers) can sell on, sync to or read a profile.
