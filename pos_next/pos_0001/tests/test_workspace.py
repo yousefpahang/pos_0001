@@ -20,6 +20,7 @@ POS_0001_TARGETS = {
 	"Offline Invoice Sync",
 	"POS 0001 Settings",
 	"Sales Person Commission",
+	"pos-setup",
 }
 
 

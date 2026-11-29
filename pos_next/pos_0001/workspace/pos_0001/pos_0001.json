@@ -5,7 +5,7 @@
    "label": "POS Sales (Last 30 Days)"
   }
  ],
- "content": "[{\"id\":\"p0001_hero\",\"type\":\"custom_block\",\"data\":{\"custom_block_name\":\"POS 0001 Hero\",\"col\":12}},{\"id\":\"p0001_sp0\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cDBfxZcI12\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"EuDVjJUKSQ\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Start POS\",\"col\":3}},{\"id\":\"uXQ4aBaRfk\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Item\",\"col\":3}},{\"id\":\"jEFYB2fX3t\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Settings\",\"col\":3}},{\"id\":\"RoWvjX8Ocp\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Profile\",\"col\":3}},{\"id\":\"p4KrSYzInK\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Opening Shift\",\"col\":3}},{\"id\":\"VO-VLNdx_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Closing Shift\",\"col\":3}},{\"id\":\"OYrA05uyCG\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Offer\",\"col\":3}},{\"id\":\"FUd4_fFBgH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Coupon\",\"col\":3}},{\"id\":\"p0001_s_Print_Labels\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Print Labels\",\"col\":3}},{\"id\":\"p0001_s_Scale_Barcode_Rules\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Scale Barcode Rules\",\"col\":3}},{\"id\":\"p0001_s_Held_Carts\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Held Carts\",\"col\":3}},{\"id\":\"p0001_s_Failed_Offline_Invoices\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Failed Offline Invoices\",\"col\":3}},{\"id\":\"spacer1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"p0001_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"POS Sales (Last 30 Days)\",\"col\":12}},{\"id\":\"p0001_sp2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"p0001_features\",\"type\":\"custom_block\",\"data\":{\"custom_block_name\":\"POS 0001 Features\",\"col\":12}},{\"id\":\"p0001_sp\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"header2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Configuration</b></span>\",\"col\":12}},{\"id\":\"reports_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}},{\"id\":\"pos_card\",\"type\":\"card\",\"data\":{\"card_name\":\"POS\",\"col\":4}},{\"id\":\"config_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Configuration\",\"col\":4}},{\"id\":\"shift_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Shift Management\",\"col\":4}},{\"id\":\"offers_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Offers & Coupons\",\"col\":4}},{\"id\":\"items_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Items\",\"col\":4}},{\"id\":\"p0001_c_barcodes\",\"type\":\"card\",\"data\":{\"card_name\":\"Barcodes & Labels\",\"col\":4}},{\"id\":\"p0001_c_printing\",\"type\":\"card\",\"data\":{\"card_name\":\"Printing & Cash Drawer\",\"col\":4}},{\"id\":\"p0001_c_devices\",\"type\":\"card\",\"data\":{\"card_name\":\"Devices & Offline Sync\",\"col\":4}},{\"id\":\"p0001_c_sales\",\"type\":\"card\",\"data\":{\"card_name\":\"Sales Persons\",\"col\":4}}]",
+ "content": "[{\"id\":\"p0001_hero\",\"type\":\"custom_block\",\"data\":{\"custom_block_name\":\"POS 0001 Hero\",\"col\":12}},{\"id\":\"p0001_sp0\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"cDBfxZcI12\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"p0001_setup\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"POS Setup Wizard\",\"col\":3}},{\"id\":\"EuDVjJUKSQ\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Start POS\",\"col\":3}},{\"id\":\"uXQ4aBaRfk\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Item\",\"col\":3}},{\"id\":\"jEFYB2fX3t\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Settings\",\"col\":3}},{\"id\":\"RoWvjX8Ocp\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Profile\",\"col\":3}},{\"id\":\"p4KrSYzInK\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Opening Shift\",\"col\":3}},{\"id\":\"VO-VLNdx_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Closing Shift\",\"col\":3}},{\"id\":\"OYrA05uyCG\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Offer\",\"col\":3}},{\"id\":\"FUd4_fFBgH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Pos Coupon\",\"col\":3}},{\"id\":\"p0001_s_Print_Labels\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Print Labels\",\"col\":3}},{\"id\":\"p0001_s_Scale_Barcode_Rules\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Scale Barcode Rules\",\"col\":3}},{\"id\":\"p0001_s_Held_Carts\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Held Carts\",\"col\":3}},{\"id\":\"p0001_s_Failed_Offline_Invoices\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Failed Offline Invoices\",\"col\":3}},{\"id\":\"spacer1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"p0001_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"POS Sales (Last 30 Days)\",\"col\":12}},{\"id\":\"p0001_sp2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"p0001_features\",\"type\":\"custom_block\",\"data\":{\"custom_block_name\":\"POS 0001 Features\",\"col\":12}},{\"id\":\"p0001_sp\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"header2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Configuration</b></span>\",\"col\":12}},{\"id\":\"reports_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}},{\"id\":\"pos_card\",\"type\":\"card\",\"data\":{\"card_name\":\"POS\",\"col\":4}},{\"id\":\"config_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Configuration\",\"col\":4}},{\"id\":\"shift_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Shift Management\",\"col\":4}},{\"id\":\"offers_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Offers & Coupons\",\"col\":4}},{\"id\":\"items_card\",\"type\":\"card\",\"data\":{\"card_name\":\"Items\",\"col\":4}},{\"id\":\"p0001_c_barcodes\",\"type\":\"card\",\"data\":{\"card_name\":\"Barcodes & Labels\",\"col\":4}},{\"id\":\"p0001_c_printing\",\"type\":\"card\",\"data\":{\"card_name\":\"Printing & Cash Drawer\",\"col\":4}},{\"id\":\"p0001_c_devices\",\"type\":\"card\",\"data\":{\"card_name\":\"Devices & Offline Sync\",\"col\":4}},{\"id\":\"p0001_c_sales\",\"type\":\"card\",\"data\":{\"card_name\":\"Sales Persons\",\"col\":4}}]",
  "creation": "2026-11-19 14:00:00.000000",
  "custom_blocks": [
   {
@@ -158,10 +158,20 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Configuration",
-   "link_count": 3,
+   "link_count": 4,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "POS Setup Wizard",
+   "link_count": 0,
+   "link_to": "pos-setup",
+   "link_type": "Page",
+   "onboard": 0,
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -427,7 +437,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-11-19 15:00:00.000000",
+ "modified": "2026-11-30 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS 0001",
  "name": "POS 0001",
@@ -438,6 +448,13 @@
  "roles": [],
  "sequence_id": 0.0,
  "shortcuts": [
+  {
+   "color": "Orange",
+   "doc_view": "",
+   "label": "POS Setup Wizard",
+   "link_to": "pos-setup",
+   "type": "Page"
+  },
   {
    "color": "Blue",
    "doc_view": "",
