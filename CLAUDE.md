@@ -8,9 +8,12 @@ Progress and status per phase: docs/PROGRESS.md.
 
 ## Targets
 - Frappe/ERPNext v15 (branch version-15). v16 is not required at this stage (DECISIONS item 15).
-- Bench: ~/projects/pos/frappe-bench (Node 22). Site: pos.test (admin/admin), http://localhost:8001/pos.
-- Do not change ~/frappe-bench; it is a different bench. Only exception: taking a backup of site
-  posnext-mig.localhost there for the real-data test (DECISIONS item 16).
+- Bench: ~/frappe-bench (shared with other apps and sites; web port 8000). Build the POS frontend
+  with Node 22: PATH=~/.nvm/versions/node/v22.23.5/bin:$PATH (bench default node is v20).
+- Demo site: pos.test (admin/admin), http://pos.test:8000/pos. Real-data site:
+  posnext-mig.localhost (Odoo migration data). Back it up before migrate or any data change.
+- Other sites and apps in ~/frappe-bench belong to other projects: do not change them.
+  Ask before restarting the bench or running bench update, because it affects every site.
 - POS Awesome reference: ~/reference/posawesome (read-only).
 
 ## Where code goes
@@ -34,7 +37,7 @@ Progress and status per phase: docs/PROGRESS.md.
 - Never drop an offline invoice: it leaves the browser queue only when the server confirms
   Synced or Failed-and-stored.
 
-## Commands (run from ~/projects/pos/frappe-bench)
+## Commands (run from ~/frappe-bench)
 - Build: bench build --app pos_next
 - Migrate: bench --site pos.test migrate
 - Python tests: bench --site pos.test run-tests --app pos_next

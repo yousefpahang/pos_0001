@@ -11,7 +11,7 @@ export default defineConfig({
 	retries: 0,
 	reporter: [["list"]],
 	use: {
-		baseURL: process.env.POS_E2E_BASE_URL || "http://localhost:8001",
+		baseURL: process.env.POS_E2E_BASE_URL || "http://pos.test:8000",
 		trace: "retain-on-failure",
 		viewport: { width: 1280, height: 800 },
 	},

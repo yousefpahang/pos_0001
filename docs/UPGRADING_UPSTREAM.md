@@ -21,7 +21,7 @@ says how to do it without losing our changes.
 
 ## Steps
 
-Run everything from the app folder (`~/projects/pos/frappe-bench/apps/pos_next`) on a working copy with no local
+Run everything from the app folder (`~/frappe-bench/apps/pos_next`) on a working copy with no local
 changes.
 
 1. Fetch and look at what changed:
@@ -67,7 +67,7 @@ changes.
 5. Test (see README "Tests"; on a test site, never on a live one):
 
    ```bash
-   cd ~/projects/pos/frappe-bench
+   cd ~/frappe-bench
    bench --site pos.test migrate
    bench build --app pos_next
    bench --site pos.test run-tests --app pos_next --skip-test-records

@@ -32,7 +32,7 @@ const unexpected = (errors) =>
 // A separate API session: once the Desk page loads, the browser session needs a CSRF token.
 async function setLanguage(_page, lang) {
 	const api = await request.newContext({
-		baseURL: process.env.POS_E2E_BASE_URL || "http://localhost:8001",
+		baseURL: process.env.POS_E2E_BASE_URL || "http://pos.test:8000",
 	})
 	expect(
 		(await api.post("/api/method/login", { data: ADMIN })).ok(),

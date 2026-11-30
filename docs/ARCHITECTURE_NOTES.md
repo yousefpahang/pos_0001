@@ -5,7 +5,8 @@ How POS Next (the base) and POS Awesome (the reference) actually work, checked a
 
 - POS Next `version-15` at `4314b03` (app 1.17.0, frontend package 1.16.0), fork `yousefpahang/pos_0001`.
 - POS Awesome V15 at `caba6f84` in `~/reference/posawesome` (read-only).
-- Bench `~/projects/pos/frappe-bench`: Frappe 15.127.1, ERPNext 15.125.0, Python 3.11.13, Node 20.20.2.
+- Bench `~/frappe-bench` (moved from `~/projects/pos/frappe-bench` on 2026-11-30): Frappe 15.127.1, ERPNext 15.125.0,
+  Python 3.11.13, Node 20.20.2 (build the POS frontend with Node 22).
 
 Paths below are relative to the app repo root (`apps/pos_next`) unless they start with `~`.
 
@@ -26,10 +27,10 @@ Paths below are relative to the app repo root (`apps/pos_next`) unless they star
 
 ## 1. Environment notes
 
-- Bench: `~/projects/pos/frappe-bench`, site `pos.test` (default site, `developer_mode: 1`),
-  admin password `admin`. URL `http://localhost:8001/pos` (no `/etc/hosts` entry; `serve_default_site` is on).
-- Ports moved off the defaults because `~/frappe-bench` already uses 8000/9000/11000/13000:
-  web 8001, socketio 9001, redis queue 11001, redis cache 13001, file watcher 6788.
+- Bench: `~/frappe-bench`, shared with other projects' sites. Site `pos.test` (`developer_mode: 1`),
+  admin password `admin`. URL `http://pos.test:8000/pos`; needs `127.0.0.1 pos.test` in `/etc/hosts`.
+- Default ports: web 8000, socketio 9000, redis queue 11000, redis cache 13000.
+- Until 2026-11-30 the app had its own bench at `~/projects/pos/frappe-bench` on ports 8001/9001/11001/13001.
 - **Node:** `bench get-app` failed at `yarn install --check-files`: `POS/` has no committed lockfile, so
   yarn resolves the newest packages and `nopt@10.0.1` (transitive) needs Node `^22.22.2 || ^24.15.0`.
   Worked around with `yarn install --ignore-engines` in the app root and in `POS/`, and by appending

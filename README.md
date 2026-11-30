@@ -107,7 +107,7 @@ bench --site your-test-site run-tests --module pos_next.test_promotions
 bench --site your-test-site run-tests --module pos_next.test_packed_items_regression
 cd apps/pos_next/POS
 yarn test:run      # Vitest
-yarn e2e           # Playwright, needs the site running at http://localhost:8001
+yarn e2e           # Playwright, needs the site running at http://pos.test:8000
 ```
 
 Run the tests on a test site only. pos_next's `before_tests` hook (`pos_next/pos_0001/tests/setup.py`) runs
