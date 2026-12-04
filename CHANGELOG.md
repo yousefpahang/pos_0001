@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **POS Setup Wizard** (desk page `pos-setup`, first shortcut of the POS 0001 workspace): creates or edits a POS
+  Profile in nine steps (store, payments, VAT, cashiers, sales persons, printers, barcodes, offline options, health
+  check). English and Arabic. For System Manager and Nexus POS Manager.
+
+### Fixed
+- Favourites were never stored in the browser (`DataCloneError`), so the favourites grid was empty offline.
+
 ## [pos_0001 1.0.0] - 2026-11-19
 
 First release of the pos_0001 fork (POS 0001), based on POS Next 1.17.0. Entries headed "pos_0001" are this
