@@ -12,7 +12,7 @@ import { gs1CheckDigit, hasValidCheckDigit, isDigits } from "./ean.js"
  * @typedef {Object} ScaleRule  One POS Scale Barcode Rule, as sent by get_scale_rules.
  * @property {string} name
  * @property {string} prefix              1-3 digits
- * @property {number} total_length        full barcode length, check digit included
+ * @property {number} total_length        digits the scanner sends (check digit included, unless Not Included)
  * @property {number} item_code_start     1-based position of the item code (PLU)
  * @property {number} item_code_length
  * @property {"Item Barcode"|"Scale PLU"} item_match
@@ -21,7 +21,7 @@ import { gs1CheckDigit, hasValidCheckDigit, isDigits } from "./ean.js"
  * @property {number} value_length
  * @property {number} decimals
  * @property {string} [uom]               e.g. "Kg"; empty means no UOM check
- * @property {"Validate"|"Ignore"} check_digit_mode
+ * @property {"Validate"|"Ignore"|"Not Included"} check_digit_mode  Not Included: the scanner drops it
  * @property {number} priority            lower runs first
  */
 
@@ -92,7 +92,9 @@ export function normalizeRule(raw) {
 		value_type: raw.value_type === "Price" ? "Price" : "Weight",
 		item_match:
 			raw.item_match === "Item Barcode" ? "Item Barcode" : "Scale PLU",
-		check_digit_mode: raw.check_digit_mode === "Ignore" ? "Ignore" : "Validate",
+		check_digit_mode: ["Ignore", "Not Included"].includes(raw.check_digit_mode)
+			? raw.check_digit_mode
+			: "Validate",
 		uom: raw.uom || "",
 	}
 	return ruleErrors(rule).length === 0 ? rule : null
@@ -100,13 +102,15 @@ export function normalizeRule(raw) {
 
 /**
  * Problems with a rule's layout, as short codes. Empty array means the rule is usable.
- * The last digit is always the check digit, so segments must end before it.
+ * The last digit is the check digit, so segments must end before it, unless the mode is
+ * Not Included: then segments may use every digit.
  * @param {ScaleRule} rule
  * @returns {string[]}
  */
 export function ruleErrors(rule) {
 	const errors = []
 	const n = rule.total_length
+	const lastUsable = rule.check_digit_mode === "Not Included" ? n : n - 1
 	if (!Number.isInteger(n) || n < MIN_LENGTH || n > MAX_LENGTH)
 		errors.push("total_length")
 	if (!/^[0-9]{1,3}$/.test(rule.prefix)) errors.push("prefix")
@@ -123,7 +127,7 @@ export function ruleErrors(rule) {
 			length < 1
 		) {
 			errors.push(name)
-		} else if (Number.isInteger(n) && start + length - 1 > n - 1) {
+		} else if (Number.isInteger(n) && start + length - 1 > lastUsable) {
 			errors.push(`${name}_past_check_digit`)
 		}
 	}
@@ -267,7 +271,8 @@ export function priceLine(price, unitRate, opts = {}) {
 
 /**
  * Build a scale barcode (for labels of goods weighed in store): prefix, PLU, value,
- * zero padding, and a valid check digit in the last position.
+ * zero padding, and a valid check digit in the last position (none when the rule's mode
+ * is Not Included).
  * @param {Object} rawRule
  * @param {string} plu
  * @param {number} value  weight in the rule UOM, or price
@@ -289,7 +294,8 @@ export function generateScaleBarcode(rawRule, plu, value) {
 			`Value ${value} does not fit in ${rule.value_length} digits`,
 		)
 	}
-	const digits = Array(rule.total_length - 1).fill("0")
+	const hasCheckDigit = rule.check_digit_mode !== "Not Included"
+	const digits = Array(rule.total_length - (hasCheckDigit ? 1 : 0)).fill("0")
 	const put = (start, text) => {
 		for (let i = 0; i < text.length; i++) digits[start - 1 + i] = text[i]
 	}
@@ -297,7 +303,7 @@ export function generateScaleBarcode(rawRule, plu, value) {
 	put(rule.item_code_start, pluDigits.padStart(rule.item_code_length, "0"))
 	put(rule.value_start, scaled.padStart(rule.value_length, "0"))
 	const body = digits.join("")
-	return body + String(gs1CheckDigit(body))
+	return hasCheckDigit ? body + String(gs1CheckDigit(body)) : body
 }
 
 /**

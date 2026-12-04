@@ -62,7 +62,7 @@ class ScaleRule:
 	value_length: int
 	decimals: int
 	uom: str
-	check_digit_mode: str  # "Validate" | "Ignore"
+	check_digit_mode: str  # "Validate" | "Ignore" | "Not Included" (the scanner drops it)
 	priority: int
 
 	@classmethod
@@ -80,7 +80,9 @@ class ScaleRule:
 			value_length=int(get("value_length") or 0),
 			decimals=int(get("decimals") or 0),
 			uom=str(get("uom") or ""),
-			check_digit_mode="Ignore" if get("check_digit_mode") == "Ignore" else "Validate",
+			check_digit_mode=get("check_digit_mode")
+			if get("check_digit_mode") in ("Ignore", "Not Included")
+			else "Validate",
 			priority=int(get("priority") if get("priority") is not None else 10),
 		)
 
@@ -89,6 +91,7 @@ def rule_errors(rule: ScaleRule) -> list[str]:
 	"""Layout problems as short codes (same codes as ruleErrors in scaleBarcode.js)."""
 	errors: list[str] = []
 	n = rule.total_length
+	last_usable = n if rule.check_digit_mode == "Not Included" else n - 1
 	if n < MIN_LENGTH or n > MAX_LENGTH:
 		errors.append("total_length")
 	if not (is_digits(rule.prefix) and 1 <= len(rule.prefix) <= 3):
@@ -103,7 +106,7 @@ def rule_errors(rule: ScaleRule) -> list[str]:
 		if start < 1 or length < 1:
 			errors.append(name)
 			continue
-		if start + length - 1 > n - 1:
+		if start + length - 1 > last_usable:
 			errors.append(f"{name}_past_check_digit")
 		ranges.append((name, start, start + length - 1))
 	for i in range(len(ranges)):
@@ -208,7 +211,7 @@ def price_line(
 
 
 def generate_scale_barcode(raw_rule: Any, plu: str, value: float) -> str:
-	"""Barcode for a label: prefix, zero-padded PLU and value, valid check digit last."""
+	"""Barcode for a label: prefix, zero-padded PLU and value, valid check digit last (if the rule has one)."""
 	rule = raw_rule if isinstance(raw_rule, ScaleRule) else ScaleRule.from_dict(raw_rule)
 	if rule_errors(rule):
 		raise ValueError("invalid_rule")
@@ -220,7 +223,8 @@ def generate_scale_barcode(raw_rule: Any, plu: str, value: float) -> str:
 	scaled = str(int(Decimal(str(value)).scaleb(rule.decimals).quantize(Decimal(1), rounding=ROUND_HALF_UP)))
 	if len(scaled) > rule.value_length:
 		raise ValueError("value_length")
-	digits = ["0"] * (rule.total_length - 1)
+	has_check_digit = rule.check_digit_mode != "Not Included"
+	digits = ["0"] * (rule.total_length - (1 if has_check_digit else 0))
 
 	def put(start: int, text: str) -> None:
 		for i, ch in enumerate(text):
@@ -230,4 +234,4 @@ def generate_scale_barcode(raw_rule: Any, plu: str, value: float) -> str:
 	put(rule.item_code_start, plu.rjust(rule.item_code_length, "0"))
 	put(rule.value_start, scaled.rjust(rule.value_length, "0"))
 	body = "".join(digits)
-	return body + str(gs1_check_digit(body))
+	return body + str(gs1_check_digit(body)) if has_check_digit else body

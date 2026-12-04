@@ -108,6 +108,33 @@ describe("rule matching", () => {
 		expect(parseScaleBarcode(code, [rule]).value).toBe(1.25)
 	})
 
+	it("reads a label whose check digit the scanner dropped (Not Included)", () => {
+		const full = {
+			...RULE_A,
+			name: "Full",
+			prefix: "211",
+			item_code_start: 4,
+			value_start: 9,
+			value_length: 4,
+		}
+		const short = {
+			...full,
+			name: "Short",
+			total_length: 12,
+			check_digit_mode: "Not Included",
+		}
+		expect(ruleErrors({ ...short, check_digit_mode: "Ignore" })).toContain(
+			"value_past_check_digit",
+		)
+		expect(parseScaleBarcode("211000901010", [full])).toBeNull()
+		for (const code of ["2110009010103", "211000901010"]) {
+			const p = parseScaleBarcode(code, [full, short])
+			expect(p).toMatchObject({ ok: true, plu: "00090", value: 1.01 })
+		}
+		expect(generateScaleBarcode(short, "90", 1.01)).toBe("211000901010")
+		expect(generateScaleBarcode(full, "90", 1.01)).toBe("2110009010103")
+	})
+
 	it("skips invalid rules", () => {
 		expect(normalizeRule({ ...RULE_A, prefix: "2a" })).toBeNull()
 		expect(normalizeRule({ ...RULE_A, value_start: 10 })).toBeNull() // runs into check digit

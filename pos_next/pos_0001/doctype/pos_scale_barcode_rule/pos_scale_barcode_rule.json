@@ -90,7 +90,7 @@
   },
   {
    "default": "13",
-   "description": "Number of digits including the check digit: 13 for EAN-13, 12 for UPC-A, up to 20 for custom layouts.",
+   "description": "Number of digits the scanner sends: 13 for EAN-13 with its check digit, 12 without it or for UPC-A, up to 20 for custom layouts.",
    "fieldname": "total_length",
    "fieldtype": "Int",
    "label": "Total Length",
@@ -98,11 +98,11 @@
   },
   {
    "default": "Validate",
-   "description": "The last digit is the check digit. Choose Ignore only for scales that print wrong check digits.",
+   "description": "Validate: the last digit is the check digit. Ignore: the scale prints wrong check digits. Not Included: the scanner does not send the check digit.",
    "fieldname": "check_digit_mode",
    "fieldtype": "Select",
    "label": "Check Digit",
-   "options": "Validate\nIgnore",
+   "options": "Validate\nIgnore\nNot Included",
    "reqd": 1
   },
   {
@@ -197,7 +197,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-04 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS 0001",
  "name": "POS Scale Barcode Rule",

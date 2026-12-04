@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **POS Setup Wizard** (desk page `pos-setup`, first shortcut of the POS 0001 workspace): creates or edits a POS
   Profile in nine steps (store, payments, VAT, cashiers, sales persons, printers, barcodes, offline options, health
   check). English and Arabic. For System Manager and Nexus POS Manager.
+- **Scale barcodes without the check digit**: POS Scale Barcode Rule has a third Check Digit option, Not Included,
+  for scanners that do not send the last digit of an EAN-13 label.
 
 ### Fixed
 - Favourites were never stored in the browser (`DataCloneError`), so the favourites grid was empty offline.

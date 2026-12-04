@@ -104,6 +104,19 @@ class TestScaleBarcodeLogic(FrappeTestCase):
 		self.assertTrue(ignored.ok)
 		self.assertEqual(ignored.value, 1.25)
 
+	def test_check_digit_not_sent_by_scanner(self) -> None:
+		full = {**RULE_A, "prefix": "211", "item_code_start": 4, "value_start": 9, "value_length": 4}
+		short = {**full, "name": "Short", "total_length": 12, "check_digit_mode": "Not Included"}
+		ignore = sb.ScaleRule.from_dict({**short, "check_digit_mode": "Ignore"})
+		self.assertIn("value_past_check_digit", sb.rule_errors(ignore))
+		self.assertIsNone(sb.parse_scale_barcode("211000901010", [full]))
+		for code in ("2110009010103", "211000901010"):
+			parsed = sb.parse_scale_barcode(code, [full, short])
+			self.assertTrue(parsed.ok)
+			self.assertEqual((parsed.plu, parsed.value), ("00090", 1.01))
+		self.assertEqual(sb.generate_scale_barcode(short, "90", 1.01), "211000901010")
+		self.assertEqual(sb.generate_scale_barcode(full, "90", 1.01), "2110009010103")
+
 	def test_check_digits(self) -> None:
 		self.assertEqual(sb.gs1_check_digit("400638133393"), 1)
 		self.assertTrue(sb.has_valid_check_digit("036000291452"))
