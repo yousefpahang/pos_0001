@@ -20,9 +20,21 @@
 						class="min-h-[44px] px-3 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
 						data-testid="label-template"
 					>
-						<option v-for="tpl in store.templates" :key="tpl.name" :value="tpl.name">
-							{{ tpl.template_name || tpl.name }} · {{ tpl.language }}
-						</option>
+						<optgroup v-if="designs.length" :label="__('Your designs')">
+							<option
+								v-for="tpl in designs"
+								:key="tpl.name"
+								:value="tpl.name"
+								:disabled="!online"
+							>
+								{{ tpl.template_name }} · {{ __("{0} x {1} cm", [tpl.width_cm, tpl.height_cm]) }}
+							</option>
+						</optgroup>
+						<optgroup :label="designs.length ? __('Built-in templates') : ''">
+							<option v-for="tpl in builtIn" :key="tpl.name" :value="tpl.name">
+								{{ tpl.template_name || tpl.name }} · {{ tpl.language }}
+							</option>
+						</optgroup>
 					</select>
 				</label>
 				<div class="flex flex-col gap-1">
@@ -195,7 +207,7 @@
 				<div class="flex flex-wrap gap-2">
 					<Button v-if="lines.length" class="min-h-[44px]" @click="clear">{{ __("Clear") }}</Button>
 					<Button
-						v-if="isPdf && online"
+						v-if="(isPdf || isDesignTpl) && online"
 						class="min-h-[44px]"
 						:loading="store.busy"
 						:disabled="!printable.length"
@@ -221,6 +233,11 @@
 </template>
 
 <script setup>
+import {
+	designOutput,
+	isDesign,
+	pickTemplate as choose,
+} from "@/plus/core/labelDesigns"
 import { RAW_LANGUAGES } from "@/plus/core/labels"
 import { usePlusLabelStore } from "@/plus/labels/labelStore"
 import { ensureQz, qzConnected } from "@/plus/printing/qz"
@@ -253,6 +270,9 @@ let searchSeq = 0
 const online = computed(() => !posSync.isOffline)
 const current = computed(() => store.template(templateName.value))
 const isPdf = computed(() => current.value?.language === "PDF")
+const isDesignTpl = computed(() => isDesign(current.value))
+const designs = computed(() => store.templates.filter(isDesign))
+const builtIn = computed(() => store.templates.filter((t) => !isDesign(t)))
 const printable = computed(() =>
 	lines.value.filter((l) => l.row && !l.error).map((l) => l.row),
 )
@@ -262,10 +282,28 @@ const totalLabels = computed(() =>
 
 const outputWarning = computed(() => {
 	if (!current.value || isPdf.value) return false
+	if (isDesignTpl.value)
+		return (
+			!online.value ||
+			(designOutput(store.printer) === "qz" && !qzConnected.value)
+		)
 	return !store.printer || !qzConnected.value
 })
 const outputText = computed(() => {
 	if (!current.value) return __("Choose a label template.")
+	if (isDesignTpl.value) {
+		if (!online.value)
+			return __("Your designs print only when the server is reachable.")
+		if (designOutput(store.printer) === "pdf")
+			return __("PDF, {0} x {1} cm, opens in a new tab", [
+				current.value.width_cm,
+				current.value.height_cm,
+			])
+		const name = store.printer.printer_name
+		return qzConnected.value
+			? name
+			: __("{0}: QZ Tray is not connected", [name])
+	}
 	if (isPdf.value)
 		return __("A4 sheet, {0} x {1} labels", [
 			current.value.a4_columns,
@@ -283,12 +321,15 @@ function say(text, isError = false) {
 }
 
 function pickTemplate() {
-	const names = store.templates.map((t) => t.name)
-	if (names.includes(templateName.value)) return
-	templateName.value = store.cache?.default_template || names[0] || ""
+	templateName.value = choose(
+		store.templates,
+		templateName.value,
+		[store.cache?.default_template, store.cache?.offline_template],
+		!online.value,
+	)
 }
 
-watch(() => store.templates, pickTemplate, { immediate: true })
+watch([() => store.templates, online], pickTemplate, { immediate: true })
 
 function newLine(input, row = null, error = "") {
 	keySeq += 1
@@ -401,14 +442,21 @@ function scaleValueLabel(line) {
 async function print() {
 	try {
 		const out = await store.print(templateName.value, printable.value)
-		say(
-			out.mode === "raw"
-				? __("{0} labels sent to the label printer.", [out.labels])
-				: __("A4 sheet with {0} labels opened for printing.", [out.labels]),
-		)
+		const done = {
+			raw: __("{0} labels sent to the label printer.", [out.labels]),
+			design: __("{0} labels sent to the label printer.", [out.labels]),
+			pdf: __(
+				"PDF with {0} labels opened in a new tab. Print it on the label printer at 100%.",
+				[out.labels],
+			),
+			browser: __("A4 sheet with {0} labels opened for printing.", [
+				out.labels,
+			]),
+		}
+		say(done[out.mode] || done.browser)
 		emit("printed", out)
 	} catch (error) {
-		say(String(error?.message || error), true)
+		say(String(error?.messages?.[0] || error?.message || error), true)
 	}
 }
 
@@ -438,7 +486,8 @@ onMounted(async () => {
 	if (props.initialRows.length && !props.resolvedRows.length)
 		await addRows(props.initialRows)
 	if (
-		RAW_LANGUAGES.includes(current.value?.language) &&
+		(RAW_LANGUAGES.includes(current.value?.language) ||
+			(isDesignTpl.value && designOutput(store.printer) === "qz")) &&
 		store.printer &&
 		!qzConnected.value
 	) {

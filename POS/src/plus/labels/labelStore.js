@@ -15,8 +15,14 @@ import {
 	resolveRow,
 	withBarcodeTypes,
 } from "@/plus/core/labels"
+import {
+	designOutput,
+	designTemplates,
+	isDesign,
+	serverRows,
+} from "@/plus/core/labelDesigns"
 import { canvasTextBitmap } from "@/plus/labels/textBitmap"
-import { PrinterUnavailableError, sendRaw } from "@/plus/printing/qz"
+import { PrinterUnavailableError, sendPdf, sendRaw } from "@/plus/printing/qz"
 import { getScanCache } from "@/plus/scan/scanCache"
 import { getDeviceId } from "@/plus/sync/syncClient"
 import { call } from "@/utils/apiWrapper"
@@ -118,7 +124,10 @@ export const usePlusLabelStore = defineStore("plusLabels", () => {
 	const loading = ref(false)
 	const busy = ref(false)
 
-	const templates = computed(() => cache.value?.templates || [])
+	const templates = computed(() => [
+		...(cache.value?.templates || []),
+		...designTemplates(cache.value?.designs),
+	])
 	const printer = computed(() => cache.value?.printer || null)
 	const canPrint = computed(() => Boolean(cache.value?.can_print))
 
@@ -292,6 +301,7 @@ export const usePlusLabelStore = defineStore("plusLabels", () => {
 		if (!tpl) throw new Error(t("Choose a label template."))
 		if (!rows.length)
 			throw new Error(t("Add at least one item to print labels."))
+		if (isDesign(tpl)) return printDesign(tpl, rows)
 		const typed = withBarcodeTypes(tpl, rows)
 		const labels = typed.reduce((n, r) => n + (Number(r.qty) || 1), 0)
 		busy.value = true
@@ -325,22 +335,97 @@ export const usePlusLabelStore = defineStore("plusLabels", () => {
 		}
 	}
 
-	/** A4 sheet as a PDF made on the server (online). */
+	/** PDF of a label designed in Print Designer, made on the server. */
+	async function renderDesign(tpl, rows) {
+		if (isOffline())
+			throw new Error(
+				t(
+					"Your own label designs need a connection to the server. Choose a built-in template to print offline.",
+				),
+			)
+		return call(`${API}.render_design`, {
+			design: tpl.name,
+			rows: JSON.stringify(serverRows(rows)),
+			pos_profile: profile.value,
+		})
+	}
+
+	/**
+	 * Open an empty tab now, while the click still counts as the user's action: browsers block
+	 * a tab opened after the server has made the PDF.
+	 */
+	function reserveTab() {
+		const tab = window.open("about:blank", "_blank")
+		if (!tab)
+			throw new Error(
+				t(
+					"The browser blocked the new tab. Allow pop-ups for this site and try again.",
+				),
+			)
+		return tab
+	}
+
+	/** Show a base64 PDF in a tab from reserveTab, where the browser can print it. */
+	function showPdf(tab, base64) {
+		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+		const url = URL.createObjectURL(
+			new Blob([bytes], { type: "application/pdf" }),
+		)
+		tab.location.href = url
+		setTimeout(() => URL.revokeObjectURL(url), 120_000)
+	}
+
+	/** Make a designed label's PDF and show it in a new tab. */
+	async function designPdf(tpl, rows) {
+		const tab = reserveTab()
+		try {
+			const out = await renderDesign(tpl, rows)
+			showPdf(tab, out.pdf)
+			return out
+		} catch (error) {
+			tab.close()
+			throw error
+		}
+	}
+
+	/**
+	 * Print a designed label: to the label printer through QZ Tray, or as a PDF in a new tab.
+	 * @returns {Promise<{mode: "design"|"pdf", labels: number}>}
+	 */
+	async function printDesign(tpl, rows) {
+		busy.value = true
+		try {
+			if (designOutput(printer.value) === "qz") {
+				const out = await renderDesign(tpl, rows)
+				await sendPdf(out.pdf, printer.value, {
+					widthCm: out.width_cm,
+					heightCm: out.height_cm,
+				})
+				return { mode: "design", labels: out.labels }
+			}
+			const out = await designPdf(tpl, rows)
+			return { mode: "pdf", labels: out.labels }
+		} finally {
+			busy.value = false
+		}
+	}
+
+	/** A4 sheet, or a designed label, as a PDF made on the server (online). */
 	async function downloadPdf(templateName, rows) {
+		const tpl = template(templateName)
+		if (isDesign(tpl)) {
+			busy.value = true
+			try {
+				return await designPdf(tpl, rows)
+			} finally {
+				busy.value = false
+			}
+		}
 		busy.value = true
 		try {
 			const out = await call(`${API}.render`, {
 				template: templateName,
-				rows: JSON.stringify(
-					rows.map((r) => ({
-						item_code: r.item_code,
-						uom: r.uom,
-						qty: r.qty,
-						price: r.price_override ?? null,
-						scale_rule: r.scale_rule || null,
-						scale_value: r.scale_value || null,
-					})),
-				),
+				rows: JSON.stringify(serverRows(rows)),
 				pos_profile: profile.value,
 			})
 			if (out?.file_url) window.open(out.file_url, "_blank")

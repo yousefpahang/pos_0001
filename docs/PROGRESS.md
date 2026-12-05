@@ -1780,3 +1780,36 @@ workspace (not inside the till), all four step groups, and it can create a new P
 3. **Cashiers step replaces the user list** of the profile (what the form shows is what is saved). ERPNext's rule
    stays: a user can be the default user of only one POS Profile.
 4. **POS 0001 Settings are site-wide**: the offline block of step 8 changes every till; the form says so.
+
+
+## Tenant label designs in POS Labels (2026-12-06, with the user)
+
+Request: tenants design and edit labels themselves in y0001_labels (Print Designer) and print them from the POS.
+Sizes in cm, default 3.8 x 2.5 cm (1.5 x 1 inch). Review agent after each phase.
+
+### What was built
+- y0001_labels: designs sized in cm (Print Designer shows cm), labels printed from Item, Label fields Item Name
+  (Arabic), Price incl. VAT, Price Text, Weight, starter "Item Label 3.8x2.5", functions for other apps
+  (`api.item_designs`, `api.item_labels_pdf`, `labels.labels_from_values`). See its CHANGELOG.
+- pos_next: `get_label_cache` returns `designs` and `offline_template`; whitelisted `render_design`;
+  `src/plus/core/labelDesigns.js`; label store prints a design through QZ Tray (`sendPdf`) or opens the PDF.
+  No hard dependency: without y0001_labels the screen is as before.
+
+### Reviews
+- Phase 1 review: images from other apps refused (a cashier could have printed private images), values cast by
+  field type, Item Price query (no customer or batch price, valid today, UOM empty), field name clash patch
+  (`free_item_field_names`), starter keeps a site's own default, starter CSS size.
+- Phase 2 review: the till falls back to its own default template offline (`offline_template`), a default design is
+  used only where the till can print it, the PDF tab opens within the click, landscape for wide labels, 500
+  label limit for designs, translated errors.
+
+### Checks
+- y0001_labels tests on pos.test: 50 OK. pos_next test_labels: 26 OK. Vitest: 254 OK.
+- Browser (pos.test): POS Labels lists "Item Label 3.8x2.5 · 3.8 x 2.5 cm" as default; Print labels opened a one-page
+  3.8 x 2.5 cm PDF with name, Arabic name, price and barcode. New Label dialog: size in cm, default 3.8 x 2.5,
+  Print From Item.
+- Not checked: RTL of the new strings, a real label printer through QZ Tray, offline switch in the browser.
+
+### Decisions to review
+- Labels printed from the Item form use the selling price list rate as stored (may be without VAT); the POS uses
+  price incl. VAT.

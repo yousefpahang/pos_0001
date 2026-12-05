@@ -70,3 +70,47 @@ export async function sendRaw(bytes, printer) {
 		{ type: "raw", format: "command", flavor: "base64", data: toBase64(bytes) },
 	])
 }
+
+/**
+ * Print a PDF (base64) on a printer installed on this computer, one label per page, at the
+ * label's own size. Used for labels designed in Print Designer.
+ * @param {string} pdfBase64
+ * @param {import("@/plus/core/receipt").PrinterProfile} printer
+ * @param {{widthCm: number, heightCm: number}} size
+ */
+export async function sendPdf(pdfBase64, printer, size) {
+	if (!(await ensureQz())) {
+		throw new PrinterUnavailableError(
+			__("QZ Tray is not running on this computer."),
+			"qz_not_connected",
+		)
+	}
+	if (!printer?.qz_printer || printer.connection === "Network") {
+		throw new PrinterUnavailableError(
+			__(
+				"Set the QZ printer name of the label printer to print designed labels.",
+			),
+			"no_printer",
+		)
+	}
+	if (!(size?.widthCm > 0 && size?.heightCm > 0)) {
+		throw new Error(
+			__(
+				"The label design has no page size. Open it in Print Designer and save it.",
+			),
+		)
+	}
+	const config = qz.configs.create(printer.qz_printer, {
+		size: { width: size.widthCm, height: size.heightCm },
+		units: "cm",
+		// Java keeps the short side as the width: a wide label must be printed landscape.
+		orientation: size.widthCm > size.heightCm ? "landscape" : "portrait",
+		margins: { top: 0, right: 0, bottom: 0, left: 0 },
+		scaleContent: false,
+		colorType: "blackwhite",
+		interpolation: "nearest-neighbor",
+	})
+	await qz.print(config, [
+		{ type: "pixel", format: "pdf", flavor: "base64", data: pdfBase64 },
+	])
+}

@@ -191,6 +191,19 @@ Profile's tax template, or the item's own Item Tax Template).
 A4 sheets: **Print A4 sheet** opens the browser print dialog (works offline); **Download PDF** makes the same
 sheet on the server (WeasyPrint). Print at 100 % without "fit to page".
 
+### Labels you design yourself (app y0001_labels)
+
+When the app `y0001_labels` is installed, Label Designs with **Print From = Item** (sizes in cm, default
+3.8 x 2.5 cm, starter "Item Label 3.8x2.5") appear in POS Labels under "Your designs". The server makes a PDF,
+one label per page, with the POS price incl. VAT, barcode, Arabic name and weight.
+
+- Label printer profile with Connection **QZ Local Printer** and a **QZ Printer Name**: the PDF goes straight to
+  that printer through QZ Tray, at the design's size (landscape when wider than high), no scaling.
+- Network label printer, or no label printer: the PDF opens in a new tab. Print it at 100% (no "fit to page").
+- Offline the designs are not available; the till uses its built-in default template.
+- Not yet tested on real label printers: check one label on the till's printer before printing many, and set the
+  label size in the printer driver to the design's size.
+
 ## 9. Barcode scanners (SPEC section 6)
 
 Any USB or Bluetooth scanner in **HID keyboard mode** (keyboard wedge) works; no driver or QZ Tray needed.

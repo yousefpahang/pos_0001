@@ -277,7 +277,8 @@ class TestLabelRows(LabelTestCase):
 		self.assertTrue(cache["can_print"])
 		names = [t["name"] for t in cache["templates"]]
 		self.assertIn("A4 Sheet 3x8 (PDF)", names)
-		self.assertIn(cache["default_template"], names)
+		designs = [api.DESIGN_PREFIX + d["name"] for d in cache["designs"]]
+		self.assertIn(cache["default_template"], names + designs)
 		self.assertTrue(all(t["body"] for t in cache["templates"]))
 		self.assertEqual(cache["ar_names"].get(ITEM), "حليب للاختبار")
 
@@ -408,3 +409,89 @@ class TestDocumentsAndRender(LabelTestCase):
 			api.render("Shelf Label 38x25 (ZPL)", [{"item_code": ITEM, "qty": 1000}], PROFILE)
 		with self.assertRaises(frappe.ValidationError):
 			api.render("No Such Template", [{"item_code": ITEM}], PROFILE)
+
+
+class TestTenantDesigns(LabelTestCase):
+	"""Labels designed by the tenant in y0001_labels (Print Designer), printed from the POS."""
+
+	DESIGN = "Item Label 3.8x2.5"
+
+	def setUp(self) -> None:
+		super().setUp()
+		if not api.designs_available() or not frappe.db.exists("Label Design", self.DESIGN):
+			self.skipTest("y0001_labels with its starter item label is not installed")
+
+	def test_cache_lists_designs_with_size(self) -> None:
+		frappe.set_user(CASHIER)
+		cache = api.get_label_cache(PROFILE)
+		found = {d["name"]: d for d in cache["designs"]}[self.DESIGN]
+		self.assertEqual((found["width_cm"], found["height_cm"]), (3.8, 2.5))
+
+	def test_render_design_pdf(self) -> None:
+		from pypdf import PdfReader
+
+		frappe.set_user(CASHIER)
+		out = api.render_design(
+			api.DESIGN_PREFIX + self.DESIGN,
+			[{"item_code": ITEM, "qty": 2}, {"item_code": ITEM, "uom": "Box"}],
+			PROFILE,
+		)
+		self.assertEqual((out["labels"], out["width_cm"], out["height_cm"]), (3, 3.8, 2.5))
+		pages = PdfReader(io.BytesIO(base64.b64decode(out["pdf"]))).pages
+		self.assertEqual(len(pages), 3)
+		self.assertAlmostEqual(float(pages[0].mediabox.width), 107.7, delta=1.5)
+		text = pages[2].extract_text()
+		self.assertIn(BOX_BARCODE, text)
+
+	def test_values_come_from_the_resolved_row(self) -> None:
+		frappe.set_user(CASHIER)
+		row = api.resolve_rows([{"item_code": ITEM, "price": "7.5"}], PROFILE)[0]
+		values = api.design_values(row)
+		self.assertEqual(api.company_values(api._profile(PROFILE))["company"], self.profile.company)
+		self.assertEqual(
+			(
+				values["item_code"],
+				values["price"],
+				values["price_text"],
+				values["item_name_ar"],
+				values["barcode"],
+			),
+			(ITEM, 7.5, row["price_label"], "حليب للاختبار", NOS_BARCODE),
+		)
+
+	def test_access_and_bad_design(self) -> None:
+		frappe.set_user(CASHIER)
+		with self.assertRaises(frappe.ValidationError):
+			api.render_design("Box Count 100x100", [{"item_code": ITEM}], PROFILE)
+		with self.assertRaises(frappe.ValidationError):
+			api.render_design(self.DESIGN, [], PROFILE)
+		frappe.set_user("Administrator")
+		_set_cashier_role(False)
+		self.addCleanup(_set_cashier_role, True)
+		frappe.set_user(CASHIER)
+		self.assertEqual(api.get_label_cache(PROFILE)["designs"], [])
+		with self.assertRaises(frappe.PermissionError):
+			api.render_design(self.DESIGN, [{"item_code": ITEM}], PROFILE)
+		frappe.set_user(_ensure_outsider())
+		with self.assertRaises(frappe.PermissionError):
+			api.render_design(self.DESIGN, [{"item_code": ITEM}], PROFILE)
+		frappe.set_user("Administrator")
+		_set_cashier_role(True)
+
+	def test_default_design_only_where_the_till_can_print_it(self) -> None:
+		templates = [
+			{"name": "EPL", "language": "EPL", "is_default": 1},
+			{"name": "ZPL", "language": "ZPL", "is_default": 1},
+		]
+		designs = [{"name": "Mine", "is_default": 1}]
+		mine = api.DESIGN_PREFIX + "Mine"
+		network = {"connection": "Network", "label_language": "ZPL", "qz_printer": "X"}
+		local = {"connection": "QZ Local Printer", "label_language": "ZPL", "qz_printer": "Zebra"}
+		self.assertEqual(api.default_template(templates, None, network, designs), "ZPL")
+		self.assertEqual(api.default_template(templates, None, local, designs), mine)
+		self.assertEqual(api.default_template(templates, None, None, designs), mine)
+		self.assertEqual(api.default_template(templates, "EPL", local, designs), "EPL")
+		self.assertEqual(api.default_template(templates, None, local), "ZPL")
+		frappe.set_user(CASHIER)
+		cache = api.get_label_cache(PROFILE)
+		self.assertFalse(cache["offline_template"].startswith(api.DESIGN_PREFIX))

@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   check). English and Arabic. For System Manager and Nexus POS Manager.
 - **Scale barcodes without the check digit**: POS Scale Barcode Rule has a third Check Digit option, Not Included,
   for scanners that do not send the last digit of an EAN-13 label.
+- **Your own label designs in POS Labels**: when the app y0001_labels is installed, its Label Designs with
+  Print From = Item appear in the label template list ("Your designs", size in cm). The server makes the PDF
+  with the POS price incl. VAT, barcode, Arabic name and weight. It prints through QZ Tray on the till's local
+  label printer, or opens as a PDF. Online only; offline the built-in templates print as before.
 
 ### Fixed
 - Favourites were never stored in the browser (`DataCloneError`), so the favourites grid was empty offline.

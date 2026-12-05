@@ -10,6 +10,8 @@ jobs in the browser from the label cache, so labels print offline. The server gi
 - ``search_items`` / ``resolve_rows``: rows with barcode and price incl. VAT per UOM.
 - ``items_from_document``: rows from a Purchase Receipt or Stock Entry (received qty).
 - ``render``: the raw job (ZPL / EPL / TSPL, base64) or an A4 PDF file.
+- ``render_design``: a PDF of a label that the tenant designed in Print Designer, when the app
+  ``y0001_labels`` is installed (its Label Designs with Print From = Item). Online only.
 
 Access: a POS role, access to the POS Profile, and the profile's Print Labels role
 (empty: POS managers only).
@@ -54,6 +56,9 @@ TEMPLATE_FIELDS = (
 	"body",
 )
 SOURCE_DOCTYPES = ("Purchase Receipt", "Stock Entry")
+DESIGN_APP = "y0001_labels"
+# Names of designs in the POS template list start with this, so they never clash with templates.
+DESIGN_PREFIX = "design:"
 SEARCH_LIMIT = 20
 
 
@@ -193,10 +198,41 @@ def _templates(company: str | None) -> list[dict]:
 	return [dict(r) for r in rows if not r.company or r.company == company]
 
 
-def default_template(templates: list[dict], profile_default: str | None, printer: dict | None) -> str | None:
+def designs_available() -> bool:
+	return DESIGN_APP in frappe.get_installed_apps()
+
+
+def _designs() -> list[dict]:
+	"""Item label designs of the app y0001_labels (empty when it is not installed)."""
+	if not designs_available():
+		return []
+	from y0001_labels.api import item_designs
+
+	return item_designs()
+
+
+def prints_designs(printer: dict | None) -> bool:
+	"""A designed label (a PDF) goes to this till's label printer, or the till has no raw printer."""
+	if not printer:
+		return True
+	if printer.get("connection") != "Network" and printer.get("qz_printer"):
+		return True
+	return (printer.get("label_language") or "PDF") == "PDF"
+
+
+def default_template(
+	templates: list[dict], profile_default: str | None, printer: dict | None, designs: list[dict] | None = None
+) -> str | None:
 	names = {t["name"] for t in templates}
 	if profile_default and profile_default in names:
 		return profile_default
+	# The tenant's own default item label, when the till can print it: on a label printer of this
+	# computer (QZ Tray), or as a PDF when the till has no raw label printer. Offline the POS uses
+	# the cache's offline_template.
+	if designs and prints_designs(printer):
+		for d in designs:
+			if cint(d.get("is_default")):
+				return DESIGN_PREFIX + d["name"]
 	language = (printer or {}).get("label_language") if printer else "PDF"
 	for t in templates:
 		if t["language"] == language and cint(t["is_default"]):
@@ -224,6 +260,7 @@ def get_label_cache(pos_profile: str, device_id: str | None = None) -> dict:
 	vat = vat_info(profile)
 	printer = resolve_printers(pos_profile, device_id)["label"]
 	templates = _templates(profile.company) if allowed else []
+	designs = _designs() if allowed else []
 	return {
 		"pos_profile": pos_profile,
 		"can_print": 1 if allowed else 0,
@@ -237,7 +274,10 @@ def get_label_cache(pos_profile: str, device_id: str | None = None) -> dict:
 		"date_format": frappe.db.get_default("date_format") or "yyyy-mm-dd",
 		"printer": printer,
 		"templates": templates,
-		"default_template": default_template(templates, profile.pos0001_default_label_template, printer),
+		"designs": designs,
+		"default_template": default_template(templates, profile.pos0001_default_label_template, printer, designs),
+		# Without designs: the POS uses it when the server cannot be reached.
+		"offline_template": default_template(templates, profile.pos0001_default_label_template, printer),
 	}
 
 
@@ -552,4 +592,78 @@ def render(template: str, rows: Any, pos_profile: str) -> dict:
 		"language": tpl.language,
 		"data": labels.to_base64(data),
 		"labels": labels.check_rows(resolved),
+	}
+
+
+def company_values(profile: frappe._dict) -> dict:
+	"""Label fields that are the same on every label: the POS Profile's company and its logo."""
+	company = (
+		frappe.db.get_value(
+			"Company", profile.company, ["company_name", "phone_no", "company_logo"], as_dict=True
+		)
+		or frappe._dict()
+	)
+	return {
+		"document_date": nowdate(),
+		"company": profile.company,
+		"company_name": company.get("company_name"),
+		"company_phone": company.get("phone_no"),
+		"company_logo": company.get("company_logo"),
+		"currency": profile.currency,
+	}
+
+
+def design_values(row: dict) -> dict:
+	"""Label fields of y0001_labels for one resolved row."""
+	return {
+		"item": row["item_code"],
+		"item_code": row["item_code"],
+		"item_name": row["item_name"],
+		"item_name_ar": row.get("item_name_ar") or "",
+		"barcode": row.get("barcode") or "",
+		"uom": row.get("uom"),
+		"rate": row["price"],
+		"price": row["price"],
+		"price_text": row["price_label"],
+		"weight": row.get("weight_label") or "",
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def render_design(design: str, rows: Any, pos_profile: str) -> dict:
+	"""PDF (base64) of item labels with a Label Design of y0001_labels, one label per page."""
+	check_label_access(pos_profile)
+	if not designs_available():
+		frappe.throw(_("Label designs need the app y0001 Labels on this site."))
+	name = (design or "").removeprefix(DESIGN_PREFIX)
+	found = next((d for d in _designs() if d["name"] == name), None)
+	if not found:
+		frappe.throw(_("Label design {0} cannot be used for items.").format(name))
+	profile = _profile(pos_profile)
+	resolved = _resolve(_rows_arg(rows), profile)
+	if not resolved:
+		frappe.throw(_("Add at least one item to print labels."))
+	try:
+		total = labels.check_rows(resolved)
+	except labels.LabelTemplateError as error:
+		frappe.throw(_("The label template cannot be used: {0}").format(str(error)))
+	from y0001_labels.api import item_labels_pdf
+	from y0001_labels.labels import MAX_LABELS as DESIGN_MAX_LABELS
+
+	if total > DESIGN_MAX_LABELS:
+		frappe.throw(
+			_("Print at most {0} labels at a time with a label design.").format(DESIGN_MAX_LABELS)
+		)
+
+	pdf = item_labels_pdf(
+		name,
+		[{"values": design_values(r), "count": r["qty"]} for r in resolved],
+		company_values(profile),
+	)
+	return {
+		"design": name,
+		"pdf": labels.to_base64(pdf),
+		"width_cm": found["width_cm"],
+		"height_cm": found["height_cm"],
+		"labels": total,
 	}
