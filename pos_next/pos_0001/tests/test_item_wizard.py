@@ -162,8 +162,13 @@ class TestWizardCreate(FrappeTestCase):
 		entry = wiz.ENTRY_UNITS.get(item.stock_uom)
 		if entry:
 			self.assertNotIn(entry["uom"], conversions, "entry units get no conversion row")
+		from pos_next.pos_0001.scale_items import plu_from_barcode, scale_rules
+
+		scale = [r.barcode for r in item.barcodes if plu_from_barcode(r.barcode, scale_rules())]
+		# A scale item also gets its scale barcode (rule prefix + code + zeros).
+		self.assertEqual(len(scale), 1 if item.scale_plu else 0)
 		self.assertEqual(
-			{(r.barcode, r.uom) for r in item.barcodes},
+			{(r.barcode, r.uom) for r in item.barcodes if r.barcode not in scale},
 			{(u["barcode"], u["uom"]) for u in p["selling_units"] if u["barcode"]},
 		)
 		if p["item_tax_template"]:

@@ -1813,3 +1813,22 @@ Sizes in cm, default 3.8 x 2.5 cm (1.5 x 1 inch). Review agent after each phase.
 ### Decisions to review
 - Labels printed from the Item form use the selling price list rate as stored (may be without VAT); the POS uses
   price incl. VAT.
+
+## Scale items by barcode (2026-12-07, with the user)
+
+Production showed "No item has scale code 00230": items had the Odoo barcode 211002300000 but no Scale PLU.
+Decisions (user): the barcode is what users maintain; a checkbox marks scale items; 12-digit template barcodes
+like Odoo; the patch reads barcodes through the enabled rules.
+
+- Item custom field `sold_on_scale` (Sold on Scale); `scale_plu` read-only, shown when ticked.
+- `pos_0001/scale_items.py`, Item validate hook: a template barcode fills Scale PLU and ticks the box; ticking
+  without one takes `next_scale_plu` and adds the barcode; one code per item. Unticking keeps code and barcode
+  (the scale still prints them) and the POS refuses the item's scale labels; ticking again reuses the code. A removed
+  scale barcode comes back. Only a System Manager can change the code, by changing the scale barcode. Codes of
+  disabled items stay reserved; new codes are one above the highest used.
+- Patch `fill_scale_plu_from_barcodes`: fills empty Scale PLU from template barcodes, never overwrites, lists
+  conflicts in the migrate log.
+- Tests: test_scale_items 7 OK; test_barcode 20, test_item_wizard 18, test_labels 26 OK.
+
+### Decisions to review
+- The new code uses the first enabled Scale PLU rule (user's default company first, then priority).

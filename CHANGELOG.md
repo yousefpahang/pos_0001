@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Print From = Item appear in the label template list ("Your designs", size in cm). The server makes the PDF
   with the POS price incl. VAT, barcode, Arabic name and weight. It prints through QZ Tray on the till's local
   label printer, or opens as a PDF. Online only; offline the built-in templates print as before.
+- **Scale items by barcode**: new Item checkbox **Sold on Scale**. Ticking it gives the item the next free scale code
+  and its scale barcode (rule prefix + code + zeros, e.g. `211002300000`, like Odoo). An item saved with such a
+  barcode gets its Scale PLU from it; Scale PLU is now read-only and never changes in the app (a System Manager
+  may change the scale barcode, and the code follows it). Unticking keeps the code and the barcode; the POS refuses the
+  item's scale labels until it is ticked again.
+  Patch `fill_scale_plu_from_barcodes` fills Scale PLU on existing sites from their scale barcodes (never overwrites).
 
 ### Fixed
 - Favourites were never stored in the browser (`DataCloneError`), so the favourites grid was empty offline.

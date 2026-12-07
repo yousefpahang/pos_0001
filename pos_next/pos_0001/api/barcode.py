@@ -95,6 +95,7 @@ def _plu_map() -> dict[str, str]:
 		frappe.qb.from_(item)
 		.select(item.scale_plu, item.name)
 		.where((item.scale_plu.isnotnull()) & (item.scale_plu != ""))
+		.where(item.sold_on_scale == 1)  # unticked: the code stays reserved, but is not sold
 		.where(item.disabled == 0)
 		.where(item.is_sales_item == 1)
 		.where(item.has_variants == 0)
@@ -161,7 +162,7 @@ class ScaleBarcodeError(frappe.ValidationError):
 def _find_item(parsed: ParsedBarcode) -> str | None:
 	for plu in plu_candidates(parsed.plu):
 		if parsed.rule.item_match == "Scale PLU":
-			code = frappe.db.get_value("Item", {"scale_plu": plu, "disabled": 0}, "name")
+			code = frappe.db.get_value("Item", {"scale_plu": plu, "disabled": 0, "sold_on_scale": 1}, "name")
 		else:
 			code = frappe.db.get_value("Item Barcode", {"barcode": plu, "parenttype": "Item"}, "parent")
 		if code:
