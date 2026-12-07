@@ -4,7 +4,7 @@ Branded point of sale for ERPNext, built for UAE retail. POS 0001 (repository `p
 [POS Next](https://github.com/BrainWise-DEV/POSNext) by BrainWise with printing features ported from
 [POS Awesome](https://github.com/defendicon/POS-Awesome-V15). License: AGPL-3.0 (see [NOTICE.md](NOTICE.md)).
 
-Release **1.0.0** (pos_0001), based on POS Next 1.17.0. Changes: [CHANGELOG.md](CHANGELOG.md).
+Release **1.1.0** (pos_0001), based on POS Next 1.17.0. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 The app keeps POS Next's names (app and Python package `pos_next`, URL `/pos`) so upstream merges stay cheap.
 Everything this fork adds lives in `pos_next/pos_0001/` (server) and `POS/src/plus/` (browser).

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [pos_0001 1.1.0] - 2026-12-07
+
+Second release of the pos_0001 fork (git tag `pos0001-v1.1.0`; plain `vX.Y.Z` tags are POS Next's).
+
 ### Added
 - **POS Setup Wizard** (desk page `pos-setup`, first shortcut of the POS 0001 workspace): creates or edits a POS
   Profile in nine steps (store, payments, VAT, cashiers, sales persons, printers, barcodes, offline options, health
